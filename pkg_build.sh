@@ -2,7 +2,7 @@
 
 # Variables
 PLUGIN_NAME="BackupStatus"
-VERSION="2025.10.15"
+VERSION="2026.12.01"
 OUTPUT_DIR="/root"  # Replace with your desired output directory
 SOURCE_DIR="/usr/local/emhttp/plugins/$PLUGIN_NAME"
 PACKAGE_DIR="./$PLUGIN_NAME"
