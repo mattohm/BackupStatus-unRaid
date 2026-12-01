@@ -8,7 +8,7 @@ SOURCE_DIR="/usr/local/emhttp/plugins/$PLUGIN_NAME"
 PACKAGE_DIR="./$PLUGIN_NAME"
 PLG_FILE="$OUTPUT_DIR/$PLUGIN_NAME.plg"
 TXZ_FILE="$OUTPUT_DIR/$PLUGIN_NAME-$VERSION.txz"
-GIT_URL="https://raw.githubusercontent.com/&author;/&name;-unraid/master/"  # Replace with your hosting URL
+GIT_URL="https://raw.githubusercontent.com/&author;/&name;-unRaid/master/"  # Replace with your hosting URL
 
 # Step 1: Prepare the Slackware Package Structure
 echo "Preparing package structure..."
