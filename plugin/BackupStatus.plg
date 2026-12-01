@@ -8,7 +8,7 @@
   <!ENTITY baseURL               "https://raw.githubusercontent.com/&author;/&name;-unraid/master/">
   <!ENTITY pluginURL             "&baseURL;/plugin/BackupStatus.plg">
   <!ENTITY bundleURL             "&baseURL;/packages/BackupStatus-&version;.txz">
-  <!ENTITY md5bundle             "da38fb97546ed4e294f908a1be653d25">
+  <!ENTITY md5bundle             "8826c5922e9f955cafe8d6411711694a">
 ]>
 
 
