@@ -22,7 +22,7 @@
 Get bundle.
 -->
 
-  <FILE Name="/boot/config/plugins/&name;/&name;-&version;.txz" Run="upgradepkg --install-new">
+  <FILE Name="/boot/config/plugins/&name;/&name;-&version;.txz" Run="upgradepkg --install-new --reinstall">
     <URL>&bundleURL;</URL>
     <MD5>&md5bundle;</MD5>
   </FILE>
