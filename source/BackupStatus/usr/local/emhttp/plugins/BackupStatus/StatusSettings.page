@@ -5,6 +5,36 @@ Icon="icon.png"
 <?php
 // Path to settings file
 $settingsFile = "/boot/config/plugins/BackupStatus/settings.json";
+
+function h($v) { return htmlspecialchars((string)$v, ENT_QUOTES); }
+
+// Handle form submission (before loading, so the page shows what was just saved)
+$saved = false;
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $labels         = $_POST['labels'] ?? [];
+    $statusFiles    = $_POST['status_files'] ?? [];
+    $exitCodePaths  = $_POST['exit_code_paths'] ?? [];
+    $timestampPaths = $_POST['timestamp_paths'] ?? [];
+    $logPaths       = $_POST['log_paths'] ?? [];
+    $logFiles       = $_POST['log_files'] ?? [];
+    $newEntries = [];
+
+    for ($i = 0; $i < count($labels); $i++) {
+        // Stored raw; values are escaped on output instead
+        $newEntries[] = [
+            'label'          => trim($labels[$i] ?? ''),
+            'status_file'    => trim($statusFiles[$i] ?? ''),
+            'exit_code_path' => trim($exitCodePaths[$i] ?? ''),
+            'timestamp_path' => trim($timestampPaths[$i] ?? ''),
+            'log_path'       => trim($logPaths[$i] ?? ''),
+            'log_file'       => trim($logFiles[$i] ?? ''),
+        ];
+    }
+
+    file_put_contents($settingsFile, json_encode(['entries' => $newEntries], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
+    $saved = true;
+}
+
 $settings = file_exists($settingsFile) ? json_decode(file_get_contents($settingsFile), true) : [];
 $entries = $settings['entries'] ?? [];
 ?>
@@ -15,15 +45,20 @@ $entries = $settings['entries'] ?? [];
     <?php foreach ($entries as $index => $entry): ?>
       <div class="entry-group">
         <label for="label_<?= $index ?>">Label <?= $index + 1 ?>:</label>
-        <input type="text" id="label_<?= $index ?>" name="labels[]" value="<?= htmlspecialchars($entry['label']) ?>" required />
+        <input type="text" id="label_<?= $index ?>" name="labels[]" value="<?= h($entry['label'] ?? '') ?>" required />
 
         <label for="status_file_<?= $index ?>">Status File:</label>
-        <input type="text" id="status_file_<?= $index ?>" name="status_files[]" value="<?= htmlspecialchars($entry['status_file']) ?>" required />
+        <input type="text" id="status_file_<?= $index ?>" name="status_files[]" value="<?= h($entry['status_file'] ?? '') ?>" placeholder="/path/to/status/*_JobName_*.status (glob = newest match)" required />
 
-        <label for="log_file_<?= $index ?>">Log File:</label>
-        <input type="text" id="log_file_<?= $index ?>" name="log_files[]" value="<?= htmlspecialchars($entry['log_file']) ?>" required />
+        <label for="exit_code_path_<?= $index ?>">Exit Code Path:</label>
+        <input type="text" id="exit_code_path_<?= $index ?>" name="exit_code_paths[]" value="<?= h($entry['exit_code_path'] ?? '') ?>" placeholder="borg_steps.create.exit_code (blank = plain-text exit code file)" />
 
-        <button type="button" class="remove-entry" onclick="removeEntry(this)">Remove</button>
+        <label for="log_file_<?= $index ?>">Log File (fallback):</label>
+        <input type="text" id="log_file_<?= $index ?>" name="log_files[]" value="<?= h($entry['log_file'] ?? '') ?>" placeholder="/path/to/fallback.log" />
+
+        <div class="entry-actions">
+          <button type="button" class="remove-entry" onclick="removeEntry(this)">Remove</button>
+        </div>
       </div>
     <?php endforeach; ?>
   </div>
@@ -39,46 +74,81 @@ $entries = $settings['entries'] ?? [];
 <div>
   <?php foreach ($entries as $entry): ?>
     <div>
-      <span><?= htmlspecialchars($entry['label']) ?>:</span>
-      <span><?= htmlspecialchars($entry['status_file']) ?></span>
-      <span>(<?= htmlspecialchars($entry['log_file']) ?>)</span>
+      <span><?= h($entry['label'] ?? '') ?>:</span>
+      <span><?= h($entry['status_file'] ?? '') ?></span>
+      <?php if (!empty($entry['exit_code_path'])): ?>
+        <span>[exit: <?= h($entry['exit_code_path']) ?>]</span>
+      <?php endif; ?>
+      <?php if (!empty($entry['log_path'])): ?>
+        <span>[log: <?= h($entry['log_path']) ?>]</span>
+      <?php endif; ?>
+      <?php if (!empty($entry['log_file'])): ?>
+        <span>(<?= h($entry['log_file']) ?>)</span>
+      <?php endif; ?>
     </div>
   <?php endforeach; ?>
 </div>
 
 <script>
+  let entryIndex = <?= count($entries) ?>;
+
   document.getElementById('add-entry').addEventListener('click', function() {
     const container = document.getElementById('entries-container');
-    const entryCount = container.children.length;
+    const i = entryIndex++;
     const newEntryGroup = document.createElement('div');
     newEntryGroup.className = 'entry-group';
     newEntryGroup.innerHTML = `
-      <label for="label_${entryCount}">Label ${entryCount + 1}:</label>
-      <input type="text" id="label_${entryCount}" name="labels[]" required />
-      <label for="status_file_${entryCount}">Status File:</label>
-      <input type="text" id="status_file_${entryCount}" name="status_files[]" required />
-      <label for="log_file_${entryCount}">Log File:</label>
-      <input type="text" id="log_file_${entryCount}" name="log_files[]" required />
-      <button type="button" class="remove-entry" onclick="removeEntry(this)">Remove</button>
+      <label for="label_${i}">Label ${container.children.length + 1}:</label>
+      <input type="text" id="label_${i}" name="labels[]" required />
+
+      <label for="status_file_${i}">Status File:</label>
+      <input type="text" id="status_file_${i}" name="status_files[]" placeholder="/path/to/status/*_JobName_*.status (glob = newest match)" required />
+
+      <label for="exit_code_path_${i}">Exit Code Path:</label>
+      <input type="text" id="exit_code_path_${i}" name="exit_code_paths[]" placeholder="borg_steps.create.exit_code (blank = plain-text exit code file)" />
+
+      <label for="timestamp_path_${i}">Timestamp Path:</label>
+      <input type="text" id="timestamp_path_${i}" name="timestamp_paths[]" placeholder="timestamp (blank = file modified date)" />
+
+      <label for="log_path_${i}">Log Path:</label>
+      <input type="text" id="log_path_${i}" name="log_paths[]" placeholder="log_file (blank = use Log File below)" />
+
+      <label for="log_file_${i}">Log File (fallback):</label>
+      <input type="text" id="log_file_${i}" name="log_files[]" placeholder="/path/to/fallback.log" />
+
+      <div class="entry-actions">
+        <button type="button" class="remove-entry" onclick="removeEntry(this)">Remove</button>
+      </div>
     `;
     container.appendChild(newEntryGroup);
   });
 
   function removeEntry(button) {
-    const entryGroup = button.parentElement;
-    entryGroup.remove();
+    button.closest('.entry-group').remove();
   }
+
+  <?php if ($saved): ?>
+  alert('Settings saved successfully!');
+  <?php endif; ?>
 </script>
 
 <style>
   .entry-group {
-    display: flex;
+    display: grid;
+    grid-template-columns: 160px 1fr;
     align-items: center;
-    margin-bottom: 10px;
+    gap: 6px 10px;
+    margin-bottom: 16px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid rgba(128,128,128,0.3);
   }
   .entry-group input {
-    margin-left: 10px;
-    margin-right: 10px;
+    width: 100%;
+    margin: 0;
+    box-sizing: border-box;
+  }
+  .entry-actions {
+    grid-column: 2;
   }
   .remove-entry {
     background-color: red;
@@ -96,26 +166,3 @@ $entries = $settings['entries'] ?? [];
     cursor: pointer;
   }
 </style>
-
-<?php
-// Handle form submission
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $labels = $_POST['labels'] ?? [];
-    $statusFiles = $_POST['status_files'] ?? [];
-    $logFiles = $_POST['log_files'] ?? [];
-    $newEntries = [];
-
-    for ($i = 0; $i < count($labels); $i++) {
-        $newEntries[] = [
-            'label' => htmlspecialchars(trim($labels[$i])),
-            'status_file' => htmlspecialchars(trim($statusFiles[$i])),
-            'log_file' => htmlspecialchars(trim($logFiles[$i])),
-        ];
-    }
-
-    // Save to settings file
-    file_put_contents($settingsFile, json_encode(['entries' => $newEntries]));
-    echo "<script>alert('Settings saved successfully!');</script>";
-}
-?>
-
