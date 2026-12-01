@@ -5,7 +5,7 @@
   <!ENTITY author                "mattohm">
   <!ENTITY version               "2026.12.01">
   <!ENTITY launch                "Settings/&name;">
-  <!ENTITY baseURL               "https://raw.githubusercontent.com/&author;/&name;-unraid/master/">
+  <!ENTITY baseURL               "https://raw.githubusercontent.com/&author;/&name;-unRaid/master/">
   <!ENTITY pluginURL             "&baseURL;/plugin/BackupStatus.plg">
   <!ENTITY bundleURL             "&baseURL;/packages/BackupStatus-&version;.txz">
   <!ENTITY md5bundle             "d41289efd5915ada8731f77613404148">
